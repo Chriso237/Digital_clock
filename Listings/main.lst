@@ -1,0 +1,222 @@
+C51 COMPILER V9.60.7.0   MAIN                                                              12/04/2026 16:44:52 PAGE 1   
+
+
+C51 COMPILER V9.60.7.0, COMPILATION OF MODULE MAIN
+OBJECT MODULE PLACED IN .\Objects\main.obj
+COMPILER INVOKED BY: D:\keilv5\C51\BIN\C51.EXE main.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\main.
+                    -lst) TABS(2) OBJECT(.\Objects\main.obj)
+
+line level    source
+
+   1          #include <reg51.h>
+   2          
+   3          sbit SEL_A = P2^2;
+   4          sbit SEL_B = P2^3;
+   5          sbit SEL_C = P2^4;
+   6          
+   7          
+   8          // Time variables
+   9          unsigned char sec = 0;
+  10          unsigned char min = 0;
+  11          unsigned char count = 0;
+  12          unsigned char digits_sec[2];
+  13          unsigned char digits_min[2];
+  14          unsigned char current_digit = 0;
+  15          unsigned char numbers[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66,0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+  16          
+  17          
+  18          
+  19          void extract_number(unsigned char value, unsigned char values[2]) {
+  20   1      
+  21   1          values[0] = value % 10;
+  22   1          values[1] = (value / 10) % 10;
+  23   1      
+  24   1      }
+  25          
+  26          
+  27          /* Select one digit using 74HC138*/
+  28          void select_digit(unsigned char address) {
+  29   1      
+  30   1          SEL_A = address & 0x01;
+  31   1          SEL_B = (address >> 1) & 0x01;
+  32   1          SEL_C = (address >> 2) & 0x01;
+  33   1      
+  34   1      }
+  35          
+  36          
+  37          
+  38          void display() {
+  39   1      
+  40   1          switch(current_digit) {
+  41   2      
+  42   2        
+  43   2              case 0:
+  44   2      
+  45   2                  P0 = numbers[digits_sec[0]];
+  46   2                  select_digit(0);
+  47   2      
+  48   2                  break;
+  49   2      
+  50   2      
+  51   2      
+  52   2              case 1:
+  53   2      
+  54   2                  P0 = numbers[digits_sec[1]];
+C51 COMPILER V9.60.7.0   MAIN                                                              12/04/2026 16:44:52 PAGE 2   
+
+  55   2                  select_digit(1);
+  56   2      
+  57   2                  break;
+  58   2      
+  59   2      
+  60   2              
+  61   2              case 2:
+  62   2      
+  63   2                  P0= numbers[digits_min[0]] | 0x80;
+  64   2                  select_digit(2);
+  65   2      
+  66   2                  break;
+  67   2      
+  68   2      
+  69   2              
+  70   2              case 3:
+  71   2      
+  72   2                  P0 = numbers[digits_min[1]];
+  73   2                  select_digit(3);
+  74   2      
+  75   2                  break;
+  76   2      
+  77   2          }
+  78   1      
+  79   1      
+  80   1          current_digit++;
+  81   1      
+  82   1          if(current_digit >= 4)
+  83   1              current_digit = 0;
+  84   1      
+  85   1      }
+  86          
+  87          
+  88          
+  89          void main() {
+  90   1      
+  91   1       
+  92   1          sec = 0;
+  93   1          min = 0;
+  94   1      
+  95   1          
+  96   1          extract_number(sec, digits_sec);
+  97   1          extract_number(min, digits_min);
+  98   1      
+  99   1      
+ 100   1          
+ 101   1          TMOD = 0x11;
+ 102   1      
+ 103   1      
+ 104   1          
+ 105   1          TH0 = 0xFC;
+ 106   1          TL0 = 0x18;
+ 107   1      
+ 108   1      
+ 109   1          
+ 110   1          TH1 = 0x3C;
+ 111   1          TL1 = 0xB0;
+ 112   1      
+ 113   1      
+ 114   1          
+ 115   1          P0 = 0xFF;
+ 116   1      
+C51 COMPILER V9.60.7.0   MAIN                                                              12/04/2026 16:44:52 PAGE 3   
+
+ 117   1          SEL_A = 0;
+ 118   1          SEL_B = 0;
+ 119   1          SEL_C = 0;
+ 120   1      
+ 121   1      
+ 122   1       
+ 123   1          EA = 1;
+ 124   1          ET0 = 1;
+ 125   1          ET1 = 1;
+ 126   1      
+ 127   1      
+ 128   1          TR0 = 1;
+ 129   1          TR1 = 1;
+ 130   1      
+ 131   1      
+ 132   1          while(1);
+ 133   1      
+ 134   1      }
+ 135          
+ 136          
+ 137          
+ 138          void timer0(void) interrupt 1 {
+ 139   1      
+ 140   1         
+ 141   1          TH0 = 0xFC;
+ 142   1          TL0 = 0x18;
+ 143   1      
+ 144   1          display();
+ 145   1      
+ 146   1      }
+ 147          
+ 148          
+ 149          
+ 150          void timer1(void) interrupt 3 {
+ 151   1      
+ 152   1          
+ 153   1          TH1 = 0x3C;
+ 154   1          TL1 = 0xB0;
+ 155   1      
+ 156   1      
+ 157   1          count++;
+ 158   1      
+ 159   1      
+ 160   1        
+ 161   1          if(count >= 20) {
+ 162   2      
+ 163   2              count = 0;
+ 164   2      
+ 165   2              sec++;
+ 166   2      
+ 167   2      
+ 168   2             
+ 169   2              if(sec >= 60) {
+ 170   3      
+ 171   3                  sec = 0;
+ 172   3      
+ 173   3                  min++;
+ 174   3      
+ 175   3      
+ 176   3            
+ 177   3                  if(min >= 60) {
+ 178   4      
+C51 COMPILER V9.60.7.0   MAIN                                                              12/04/2026 16:44:52 PAGE 4   
+
+ 179   4                      min = 0;
+ 180   4      
+ 181   4                  }
+ 182   3      
+ 183   3              }
+ 184   2      
+ 185   2      
+ 186   2              // Update display values
+ 187   2              extract_number(sec, digits_sec);
+ 188   2              extract_number(min, digits_min);
+ 189   2      
+ 190   2          }
+ 191   1      
+ 192   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    303    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =     18    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
